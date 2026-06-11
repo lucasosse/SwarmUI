@@ -342,6 +342,12 @@ public class Settings : AutoConfiguration
         [ConfigComment("The folder for wildcard (.txt) files, under Data.\nDefaults to 'Wildcards'\nAbsolute paths work too.")]
         public string WildcardsFolder = "Wildcards";
 
+        [ConfigComment("If set to a valid path, when the server shuts down, all images will be moved to this folder.\nDefault: empty (disabled).\nExample: D:\\Pics\\SwarmUI")]
+        public string AutoMoveImagesDestination = "D:\\Pics\\SwarmUI";
+
+        [ConfigComment("If true, automatically moves image output folders to AutoMoveImagesDestination upon server shutdown.")]
+        public bool AutoMoveImagesOnShutdown = true;
+
         [ConfigComment("When true, output paths always have the username as a folder.\nWhen false, this will be skipped.\nKeep this on in multi-user environments.")]
         public bool AppendUserNameToOutputPath = true;
 

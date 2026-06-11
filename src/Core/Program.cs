@@ -595,6 +595,7 @@ public class Program
         {
             Logs.Warning($"Failed to clear temp folder: {ex.ReadableString()}");
         }
+        AutoMoveImages();
         Logs.Info("All core shutdowns complete.");
         if (Logs.LogSaveThread is not null)
         {
@@ -605,6 +606,63 @@ public class Program
             Logs.SaveLogsToFileOnce();
         }
         Logs.Info("Process should end now.");
+    }
+
+    private static void AutoMoveImages()
+    {
+        if (!ServerSettings.Paths.AutoMoveImagesOnShutdown || string.IsNullOrWhiteSpace(ServerSettings.Paths.AutoMoveImagesDestination))
+            return;
+
+        string outPath = Utilities.CombinePathWithAbsolute(Environment.CurrentDirectory, ServerSettings.Paths.OutputPath);
+        if (!Directory.Exists(outPath)) return;
+
+        string destPath = Utilities.CombinePathWithAbsolute(Environment.CurrentDirectory, ServerSettings.Paths.AutoMoveImagesDestination);
+        Directory.CreateDirectory(destPath);
+
+        System.Text.RegularExpressions.Regex dateRegex = new(@"^\d{4}-\d{2}-\d{2}$", System.Text.RegularExpressions.RegexOptions.Compiled);
+
+        void SearchAndMove(string path)
+        {
+            foreach (string dir in Directory.GetDirectories(path))
+            {
+                string dirName = Path.GetFileName(dir);
+                if (dateRegex.IsMatch(dirName))
+                {
+                    string targetDir = Path.Combine(destPath, dirName);
+                    Directory.CreateDirectory(targetDir);
+                    foreach (string file in Directory.GetFiles(dir, "*", SearchOption.AllDirectories))
+                    {
+                        string relPath = Path.GetRelativePath(dir, file);
+                        string targetFile = Path.Combine(targetDir, relPath);
+                        Directory.CreateDirectory(Path.GetDirectoryName(targetFile));
+                        if (File.Exists(targetFile))
+                        {
+                            string ext = Path.GetExtension(targetFile);
+                            string bare = targetFile[..^ext.Length];
+                            int i = 1;
+                            while (File.Exists($"{bare}_{i}{ext}")) i++;
+                            targetFile = $"{bare}_{i}{ext}";
+                        }
+                        File.Move(file, targetFile);
+                    }
+                    try { Directory.Delete(dir, true); } catch { }
+                }
+                else
+                {
+                    SearchAndMove(dir);
+                }
+            }
+        }
+
+        try
+        {
+            Logs.Info($"Auto-moving date folders from {outPath} to {destPath}...");
+            SearchAndMove(outPath);
+        }
+        catch (Exception ex)
+        {
+            Logs.Warning($"AutoMoveImages failed: {ex.ReadableString()}");
+        }
     }
 
     #region settings
