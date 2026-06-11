@@ -43,6 +43,13 @@ public static class BooruAPI
             var request = new HttpRequestMessage(HttpMethod.Get, url);
             request.Headers.Add("User-Agent", "SwarmUI/1.0");
 
+            string auth = session.User.Settings.AutoComplete.BooruAPIAuth;
+            if (!string.IsNullOrWhiteSpace(auth))
+            {
+                string b64 = Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(auth));
+                request.Headers.Add("Authorization", $"Basic {b64}");
+            }
+
             HttpResponseMessage response = await Client.SendAsync(request);
             if (response.IsSuccessStatusCode)
             {
