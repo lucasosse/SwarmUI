@@ -112,6 +112,12 @@
     <script src="js/genpage/gentab/generatecontrols.js?vary=@Utilities.VaryID"></script>
     <script src="js/genpage/gentab/currentimagehandler.js?vary=@Utilities.VaryID"></script>
     <script src="js/genpage/gentab/outputhistory.js?vary=@Utilities.VaryID"></script>
+    @if (System.IO.File.Exists("wwwroot/js/personal_defaults.js"))
+    {
+        <script src="js/personal_defaults.js?vary=@Utilities.VaryID"></script>
+    }
+    <script src="js/genpage/gentab/templates.js?vary=@Utilities.VaryID"></script>
+    <script src="js/genpage/gentab/prompt_queue.js?vary=@Utilities.VaryID"></script>
     <script src="js/genpage/main.js?vary=@Utilities.VaryID"></script>
     <script src="js/genpage/helpers/settings_editor.js?vary=@Utilities.VaryID"></script>
     <script src="js/genpage/server/logs.js?vary=@Utilities.VaryID"></script>

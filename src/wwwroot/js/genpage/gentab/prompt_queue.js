@@ -1,0 +1,141 @@
+// External Prompt Queue Implementation
+
+let externalQueueCache = [];
+
+function loadExternalQueue() {
+    genericRequest('GetExternalQueue', {}, data => {
+        if (data && data.queue) {
+            externalQueueCache = data.queue;
+            renderExternalQueue();
+        }
+    });
+}
+
+function clearExternalQueue() {
+    genericRequest('ClearExternalQueue', {}, data => {
+        if (data.success) {
+            externalQueueCache = [];
+            renderExternalQueue();
+        }
+    });
+}
+
+let externalQueueTemplates = [];
+
+function initQueueTemplates() {
+    genericRequest('GetSharedTemplates', {}, data => {
+        if (data && data.templates) {
+            externalQueueTemplates = data.templates;
+            let sel = document.getElementById('queue_template_selector');
+            if (!sel) return;
+            sel.innerHTML = '<option value="">-- Select Template --</option>';
+            externalQueueTemplates.forEach((t, i) => {
+                let opt = document.createElement('option');
+                opt.value = i;
+                opt.innerText = t.name;
+                sel.appendChild(opt);
+            });
+        }
+    });
+}
+
+function onQueueTemplateSelected() {
+    let sel = document.getElementById('queue_template_selector');
+    let box = document.getElementById('queue_append_prompt');
+    if (!sel || !box) return;
+    let idx = parseInt(sel.value);
+    if (!isNaN(idx) && idx >= 0 && idx < externalQueueTemplates.length) {
+        let t = externalQueueTemplates[idx];
+        box.value = t.prompt;
+    }
+}
+
+function appendExternalQueue() {
+    let box = document.getElementById('queue_append_prompt');
+    if (!box || !box.value.trim()) return;
+    genericRequest('AppendToQueue', { prompt: box.value.trim() }, data => {
+        if (data.success) {
+            box.value = '';
+            loadExternalQueue();
+        }
+    });
+}
+
+function removeExternalQueueItem(index) {
+    genericRequest('RemoveFromQueue', { index: index }, data => {
+        if (data.success) {
+            loadExternalQueue();
+        }
+    });
+}
+
+function renderExternalQueue() {
+    let listDiv = document.getElementById('prompt_queue_list');
+    if (!listDiv) return;
+    
+    listDiv.innerHTML = '';
+    
+    if (externalQueueCache.length === 0) {
+        listDiv.innerHTML = '<i>Queue is empty.</i>';
+        return;
+    }
+    
+    for (let i = 0; i < externalQueueCache.length; i++) {
+        let item = externalQueueCache[i];
+        let entry = document.createElement('div');
+        entry.className = 'queue-item';
+        entry.style = 'border: 1px solid #444; margin-bottom: 5px; padding: 5px; border-radius: 4px; display: flex; justify-content: space-between; align-items: start;';
+        
+        let textDiv = document.createElement('div');
+        textDiv.innerText = item.prompt;
+        textDiv.style = 'flex-grow: 1; word-break: break-all; margin-right: 5px; font-size: 0.9em;';
+        
+        let btn = document.createElement('button');
+        btn.className = 'btn btn-sm btn-danger';
+        btn.innerText = 'X';
+        btn.onclick = () => removeExternalQueueItem(i);
+        
+        entry.appendChild(textDiv);
+        entry.appendChild(btn);
+        
+        listDiv.appendChild(entry);
+    }
+}
+
+// Call init when script loads
+setTimeout(initQueueTemplates, 1000);
+
+
+async function runExternalQueue() {
+    if (externalQueueCache.length === 0) return;
+    
+    let promptBox = document.getElementById('alt_prompt_textbox');
+    
+    for (let i = 0; i < externalQueueCache.length; i++) {
+        let item = externalQueueCache[i];
+        
+        // Inject the prompt
+        promptBox.value = item.prompt;
+        promptBox.dispatchEvent(new Event('input'));
+        
+        // Wait slightly for any debounce
+        await new Promise(r => setTimeout(r, 200));
+        
+        // Fire generate button (triggers the generation request)
+        document.getElementById('alt_generate_button').click();
+        
+        // Wait a bit before firing the next one to avoid hammering
+        await new Promise(r => setTimeout(r, 1000));
+    }
+    
+    // Clear the JSON file once dispatched
+    clearExternalQueue();
+}
+
+// Auto-refresh the queue periodically
+setInterval(() => {
+    let queueTab = document.getElementById('Prompt-Queue-Tab');
+    if (queueTab && queueTab.classList.contains('active')) {
+        loadExternalQueue();
+    }
+}, 5000);

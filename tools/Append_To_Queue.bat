@@ -1,0 +1,3 @@
+@echo off
+echo Launching SwarmUI Queue Appender GUI...
+python "%~dp0append_queue.py"

@@ -1,0 +1,57 @@
+body {
+    background-color: #222;
+    color: #eee;
+}
+
+.swagger-ui .info h1,
+.swagger-ui .info h2,
+.swagger-ui .info h3,
+.swagger-ui .info h4,
+.swagger-ui .info h5,
+.swagger-ui .info p,
+.swagger-ui .info li,
+.swagger-ui .opblock .opblock-summary-operation-id,
+.swagger-ui .opblock .opblock-summary-path,
+.swagger-ui .opblock .opblock-summary-path__deprecated,
+.swagger-ui .opblock .opblock-summary-description,
+.swagger-ui .opblock-description-wrapper p,
+.swagger-ui .response-col_status,
+.swagger-ui .response-col_description,
+.swagger-ui .response-col_links,
+.swagger-ui .parameter__name,
+.swagger-ui .parameter__type,
+.swagger-ui .parameter__in,
+.swagger-ui .table-container td,
+.swagger-ui .table-container th,
+.swagger-ui .tab li {
+    color: #eee;
+}
+
+.swagger-ui .scheme-container {
+    background-color: #333;
+    box-shadow: none;
+}
+
+.swagger-ui .opblock {
+    background-color: #111;
+    border-color: #444;
+}
+
+.swagger-ui .opblock .opblock-section-header {
+    background-color: #222;
+}
+
+.swagger-ui .topbar {
+    background-color: #111;
+}
+
+.swagger-ui .btn {
+    color: #ddd;
+    border-color: #777;
+    background: #333;
+}
+
+.swagger-ui select {
+    background-color: #333;
+    color: #fff;
+}

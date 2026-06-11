@@ -34,3 +34,5 @@ venv/
 
 helper-tools/
 UnifiedSearchTool.exe
+
+src/wwwroot/js/personal_defaults.js

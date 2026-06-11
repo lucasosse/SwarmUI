@@ -19,7 +19,7 @@ public class API
     public static Dictionary<string, APICall> APIHandlers = [];
 
     /// <summary>All-lowercase short labels of API routes that have no session requirement, eg 'login'. Only for very special cases.</summary>
-    public static HashSet<string> SessionlessRoutes = ["login", "getnewsession", "registerbasic", "registeroauth"];
+    public static HashSet<string> SessionlessRoutes = ["login", "getnewsession", "registerbasic", "registeroauth", "getswaggerjson"];
 
     /// <summary>Register a new API call handler.</summary>
     public static void RegisterAPICall(APICall call)
@@ -69,22 +69,29 @@ public class API
                 socket = await context.WebSockets.AcceptWebSocketAsync();
                 input = await socket.ReceiveJson(TimeSpan.FromMinutes(1), Program.ServerSettings.Network.MaxReceiveBytes);
             }
-            else if (context.Request.Method == "POST")
+            else if (context.Request.Method == "POST" || (context.Request.Method == "GET" && context.Request.Path.StartsWithSegments("/API/GetSwaggerJson", StringComparison.OrdinalIgnoreCase)))
             {
-                if (!context.Request.HasJsonContentType())
+                if (context.Request.Method == "GET")
                 {
-                    await Error($"Request has wrong content-type: {context.Request.ContentType}", "basic_api", "Wrong content type");
-                    return;
+                    input = new JObject();
                 }
-                // Note: int32 size limit due to array allocation. Can't singular read direct more than 2 gig.
-                if (!context.Request.ContentLength.HasValue || context.Request.ContentLength <= 0 || context.Request.ContentLength >= Program.ServerSettings.Network.MaxReceiveBytes || context.Request.ContentLength >= int.MaxValue)
+                else
                 {
-                    await Error($"Request has invalid content length: {context.Request.ContentLength}", "basic_api", "bad content length");
-                    return;
+                    if (!context.Request.HasJsonContentType())
+                    {
+                        await Error($"Request has wrong content-type: {context.Request.ContentType}", "basic_api", "Wrong content type");
+                        return;
+                    }
+                    if (context.Request.ContentLength is null || context.Request.ContentLength <= 0 || context.Request.ContentLength >= Program.ServerSettings.Network.MaxReceiveBytes || context.Request.ContentLength >= int.MaxValue)
+                    {
+                        await Error($"Request has invalid content length: {context.Request.ContentLength}", "basic_api", "bad content length");
+                        return;
+                    }
+                    using MemoryStream ms = new();
+                    await context.Request.Body.CopyToAsync(ms);
+                    string bodyStr = Encoding.UTF8.GetString(ms.ToArray());
+                    input = string.IsNullOrWhiteSpace(bodyStr) ? new JObject() : JObject.Parse(bodyStr);
                 }
-                byte[] rawData = new byte[(int)context.Request.ContentLength.Value];
-                await context.Request.Body.ReadExactlyAsync(rawData, 0, rawData.Length);
-                input = JObject.Parse(Encoding.UTF8.GetString(rawData));
             }
             else
             {

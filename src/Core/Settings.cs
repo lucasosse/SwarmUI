@@ -666,6 +666,9 @@ public class Settings : AutoConfiguration
             [ConfigComment("If your completion list is booru tags, use this to optionally alter how spaces/underscores are handled.\nSelect 'None' to just use what's in the file,\n'Spaces' to replace underscores to spaces,\nor 'Underscores' to replace spaces to underscores.")]
             [ManualSettingsOptions(Impl = null, Vals = ["None", "Spaces", "Underscores"])]
             public string SpacingMode = "None";
+
+            [ConfigComment("If you prefer live *booru tag suggestions instead of a local CSV, you can configure an endpoint here.\nExample for Danbooru: https://danbooru.donmai.us/tags.json?search[name_matches]=*{query}*&search[order]=count&limit=15\nLeave empty to disable and use local CSV.")]
+            public string BooruAPIEndpoint = "https://danbooru.donmai.us/tags.json?search[name_matches]=*{query}*&search[order]=count&limit=15";
         }
     }
 

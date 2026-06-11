@@ -276,10 +276,21 @@ public class WebServer
             await next();
         });
         WebApp.UseRouting();
+        WebApp.UseSwaggerUI(c => 
+        { 
+            c.SwaggerEndpoint("/API/GetSwaggerJson", "SwarmUI API"); 
+            c.InjectStylesheet("/css/swagger-custom.css");
+        });
         WebApp.UseWebSockets(new WebSocketOptions() { KeepAliveInterval = TimeSpan.FromSeconds(30) });
         WebApp.MapRazorPages().DisableAntiforgery();
         timer.Check("[Web] core use calls");
         WebApp.MapGet("/", () => Results.Redirect("Text2Image"));
+        WebApp.MapGet("/API/GetSwaggerJson", async (HttpContext context) =>
+        {
+            var json = await SwarmUI.WebAPI.SwaggerAPI.GetSwaggerJson(null);
+            context.Response.ContentType = "application/json";
+            await context.Response.WriteAsync(json.ToString());
+        });
         WebApp.Map("/API/{*Call}", API.HandleAsyncRequest);
         WebApp.MapGet("/Output/{*Path}", ViewOutput);
         WebApp.MapGet("/View/{*Path}", ViewOutput);

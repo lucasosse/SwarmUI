@@ -326,82 +326,115 @@ class PromptTabCompleteClass {
             this.popover = null;
         }
         let possible = this.getPossibleList(box);
-        if (possible.length == 0) {
-            return;
-        }
-        if (possible.length == 1 && possible[0] == '\n<AUTO-RETRY>') { // TODO: Spam limiter for in case auto-retry gets stuck on?
-            setTimeout(() => {
-                this.onInput(box);
-            }, 100);
-            return;
-        }
-        let buttons = [];
         let prompt = this.getPromptBeforeCursor(box);
         let lastBrace = prompt.lastIndexOf('<');
         let wordIndex = this.findLastWordIndex(prompt);
-        for (let val of possible) {
-            let name = val;
-            let clean_name = null;
-            let desc = '';
-            let apply = name;
-            let isClickable = true;
-            let index = lastBrace;
-            let className = null;
-            if (typeof val == 'object') {
-                if (val.raw) {
-                    name = val.name || '';
-                    desc = val.desc || '';
-                    if (val.clean_html) {
-                        clean_name = val.clean_html;
-                    }
-                    if (val.clean) {
-                        clean_name = escapeHtml(val.clean);
-                    }
-                    if ('tag' in val) {
-                        className = `tag-text tag-type-${val.tag}`;
-                        index = wordIndex;
-                    }
-                    if (val.count_display) {
-                        desc = `${desc} ${val.count_display}`.trim();
-                    }
-                    apply = name;
-                }
-                else {
-                    [name, desc] = val;
-                    if (this.prefixes[name].selfStanding) {
-                        apply = `<${name}>`;
+        let word = prompt.substring(wordIndex);
+
+        let renderButtons = (possibleList) => {
+            if (this.popover) {
+                this.popover.remove();
+                this.popover = null;
+            }
+            if (possibleList.length == 0) return;
+            if (possibleList.length == 1 && possibleList[0] == '\n<AUTO-RETRY>') {
+                setTimeout(() => this.onInput(box), 100);
+                return;
+            }
+            let buttons = [];
+            for (let val of possibleList) {
+                let name = val;
+                let clean_name = null;
+                let desc = '';
+                let apply = name;
+                let isClickable = true;
+                let index = lastBrace;
+                let className = null;
+                if (typeof val == 'object') {
+                    if (val.raw) {
+                        name = val.name || '';
+                        desc = val.desc || '';
+                        if (val.clean_html) {
+                            clean_name = val.clean_html;
+                        }
+                        if (val.clean) {
+                            clean_name = escapeHtml(val.clean);
+                        }
+                        if ('tag' in val) {
+                            className = `tag-text tag-type-${val.tag}`;
+                            index = wordIndex;
+                        }
+                        if (val.count_display) {
+                            desc = `${desc} ${val.count_display}`.trim();
+                        }
+                        apply = name;
                     }
                     else {
-                        apply = `<${name}:`;
+                        [name, desc] = val;
+                        if (this.prefixes[name] && this.prefixes[name].selfStanding) {
+                            apply = `<${name}>`;
+                        }
+                        else if (this.prefixes[name]) {
+                            apply = `<${name}:`;
+                        }
                     }
                 }
+                else if (val.startsWith('\n')) {
+                    isClickable = false;
+                    name = '';
+                    desc = val.substring(1);
+                }
+                let button = { key: name, className: className };
+                if (desc) {
+                    button.key_html = `${clean_name || escapeHtml(name)} <span class="parens">- ${escapeHtml(desc)}</span>`;
+                }
+                else {
+                    button.key_html = clean_name || escapeHtml(name);
+                }
+                if (isClickable) {
+                    button.action = () => {
+                        let areaPre = prompt.substring(0, index);
+                        let areaPost = getTextContent(box).substring(getTextSelRange(box)[0]);
+                        setTextContent(box, areaPre + apply + areaPost);
+                        setTextSelRange(box, areaPre.length + apply.length, areaPre.length + apply.length);
+                        box.focus();
+                        box.dispatchEvent(new Event('input'));
+                    };
+                }
+                buttons.push(button);
             }
-            else if (val.startsWith('\n')) {
-                isClickable = false;
-                name = '';
-                desc = val.substring(1);
+            let rect = box.getBoundingClientRect();
+            this.popover = new AdvancedPopover('prompt_suggest', buttons, false, rect.x, rect.y + box.offsetHeight + 6, box.parentElement, null, box.offsetHeight + 6, 250);
+        };
+
+        if (word.length >= 2 && !word.includes('<') && !word.includes('>')) {
+            if (this.booruTimeout) {
+                clearTimeout(this.booruTimeout);
             }
-            let button = { key: name, className: className };
-            if (desc) {
-                button.key_html = `${clean_name || escapeHtml(name)} <span class="parens">- ${escapeHtml(desc)}</span>`;
-            }
-            else {
-                button.key_html = clean_name || escapeHtml(name);
-            }
-            if (isClickable) {
-                button.action = () => {
-                    let areaPre = prompt.substring(0, index);
-                    let areaPost = getTextContent(box).substring(getTextSelRange(box)[0]);
-                    setTextContent(box, areaPre + apply + areaPost);
-                    setTextSelRange(box, areaPre.length + apply.length, areaPre.length + apply.length);
-                    box.focus();
-                    box.dispatchEvent(new Event('input'));
-                };
-            }
-            buttons.push(button);
+            this.booruTimeout = setTimeout(() => {
+                let currentWord = this.getPromptBeforeCursor(box).substring(this.findLastWordIndex(this.getPromptBeforeCursor(box)));
+                if (currentWord != word) return;
+                genericRequest('GetBooruTags', { query: word }, data => {
+                    if (currentWord != this.getPromptBeforeCursor(box).substring(this.findLastWordIndex(this.getPromptBeforeCursor(box)))) return;
+                    if (data && data.tags && data.tags.length > 0) {
+                        let booruPossible = data.tags.map(t => { 
+                            return { raw: true, name: t.name, clean: t.name.replace(/_/g, ' '), count_display: largeCountStringify(t.post_count), tag: 0 } 
+                        });
+                        let allPossible = possible.concat(booruPossible);
+                        let seen = new Set();
+                        allPossible = allPossible.filter(item => {
+                            let name = item.name || item[0] || item;
+                            if (seen.has(name)) return false;
+                            seen.add(name);
+                            return true;
+                        });
+                        renderButtons(allPossible);
+                    }
+                });
+            }, 300);
         }
-        let rect = box.getBoundingClientRect();
-        this.popover = new AdvancedPopover('prompt_suggest', buttons, false, rect.x, rect.y + box.offsetHeight + 6, box.parentElement, null, box.offsetHeight + 6, 250);
+
+        renderButtons(possible);
     }
 }
 

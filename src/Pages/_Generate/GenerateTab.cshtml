@@ -48,6 +48,9 @@
                     <li class="nav-item" role="presentation">
                         <a class="nav-link active translate" data-bs-toggle="tab" href="#Image-Batch-Tab" aria-selected="true" role="tab">Batch</a>
                     </li>
+                    <li class="nav-item" role="presentation">
+                        <a class="nav-link translate" data-bs-toggle="tab" href="#Prompt-Queue-Tab" aria-selected="false" role="tab" id="promptqueuetabbutton">Queue</a>
+                    </li>
                 </ul>
                 <div class="tab-content" id="rightsidebarcontent">
                     <div class="tab-pane show active genpage-bottom-tab" id="Image-Batch-Tab" role="tabpanel">
@@ -86,6 +89,25 @@
                         </div>
                         <div id="current_image_batch" class="current_image_batch_core"></div>
                     </div>
+                    <div class="tab-pane genpage-bottom-tab" id="Prompt-Queue-Tab" role="tabpanel">
+                        <div style="padding: 10px;">
+                            <div class="queue-toolbar" style="margin-bottom: 10px;">
+                                <div style="display: flex; gap: 5px; margin-bottom: 5px;">
+                                    <select id="queue_template_selector" class="form-select" onchange="onQueueTemplateSelected()">
+                                        <option value="">-- Select Template --</option>
+                                    </select>
+                                    <button class="btn btn-sm btn-primary" onclick="loadExternalQueue()">Refresh Queue</button>
+                                </div>
+                                <textarea id="queue_append_prompt" class="form-control" rows="3" placeholder="Enter prompt to append..." style="margin-bottom: 5px;"></textarea>
+                                <div style="display: flex; gap: 5px; margin-bottom: 5px;">
+                                    <button class="btn btn-sm btn-info" onclick="appendExternalQueue()">Append to Queue</button>
+                                    <button class="btn btn-sm btn-success" onclick="runExternalQueue()">Run Queue</button>
+                                    <button class="btn btn-sm btn-danger" onclick="clearExternalQueue()">Clear All</button>
+                                </div>
+                            </div>
+                            <div id="prompt_queue_list" style="overflow-y: auto; max-height: calc(100vh - 300px);"></div>
+                        </div>
+                    </div>
                 </div>
             </div>
             <div class="alt_prompt_region drag_image_target" id="alt_prompt_region">
@@ -101,6 +123,10 @@
                         <span class="auto-input-prompt-tokencount alt-text-tokencount">
                             <span id="alt_text_tokencount" title="Prompt's Text-Encoder token count / chunk-size">0/75</span><span id="alt_negtext_tokencount" style="display:none" title="Negative prompt's Text-Encoder token count / chunk-size">Neg: 0/75</span>
                         </span>
+                    </span>
+                    <span class="alt-text-template-wrapper" style="margin-left: 10px; display: inline-block;">
+                        <select id="quick_templates_dropdown" class="form-select form-select-sm display-inline-block" style="width: auto;" onchange="applyQuickTemplate()"><option value="">-- Templates --</option></select>
+                        <button class="btn btn-sm btn-secondary" onclick="saveQuickTemplate()">Save Template</button>
                     </span>
                     <div class="alt_prompt_textboxes">
                         <textarea id="alt_prompt_textbox" class="alt_prompt_textbox translate" rows="1" placeholder="Type your prompt here... (or, drag/paste an image in to use Image Prompting)" onpaste="imagePromptImagePaste(arguments[0])"></textarea>
