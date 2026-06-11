@@ -667,8 +667,11 @@ public class Settings : AutoConfiguration
             [ManualSettingsOptions(Impl = null, Vals = ["None", "Spaces", "Underscores"])]
             public string SpacingMode = "None";
 
-            [ConfigComment("If you prefer live *booru tag suggestions instead of a local CSV, you can configure an endpoint here.\nExample for Danbooru: https://danbooru.donmai.us/tags.json?search[name_matches]=*{query}*&search[order]=count&limit=15\nLeave empty to disable and use local CSV.")]
+            [ConfigComment("The API endpoint to proxy for booru tag autocompletion. Danbooru format is recommended.\nExample: https://danbooru.donmai.us/tags.json?search[name_matches]=*{query}*&limit=10")]
             public string BooruAPIEndpoint = "https://danbooru.donmai.us/tags.json?search[name_matches]=*{query}*&search[order]=count&limit=15";
+
+            [ConfigComment("Optional API Authorization key. For Danbooru, use 'username:api_key'.")]
+            public string BooruAPIAuth = "";
         }
     }
 
