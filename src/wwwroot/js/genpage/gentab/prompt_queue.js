@@ -25,7 +25,7 @@ let externalQueueTemplates = [];
 function initQueueTemplates() {
     genericRequest('GetSharedTemplates', {}, data => {
         if (data && data.templates) {
-            externalQueueTemplates = data.templates;
+            externalQueueTemplates = Object.entries(data.templates).map(([name, prompt]) => ({ name, prompt }));
             let sel = document.getElementById('queue_template_selector');
             if (!sel) return;
             sel.innerHTML = '<option value="">-- Select Template --</option>';
@@ -46,7 +46,24 @@ function onQueueTemplateSelected() {
     let idx = parseInt(sel.value);
     if (!isNaN(idx) && idx >= 0 && idx < externalQueueTemplates.length) {
         let t = externalQueueTemplates[idx];
-        box.value = t.prompt;
+        let current = box.value.trim();
+        
+        // Check if current is empty or matches an existing template
+        let isDefaultOrTemplate = current === "";
+        if (!isDefaultOrTemplate) {
+            for (let tpl of externalQueueTemplates) {
+                if (current === tpl.prompt) {
+                    isDefaultOrTemplate = true;
+                    break;
+                }
+            }
+        }
+        
+        if (isDefaultOrTemplate) {
+            box.value = t.prompt;
+        } else {
+            box.value = current + ", " + t.prompt;
+        }
     }
 }
 

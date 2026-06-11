@@ -124,16 +124,16 @@
                             <span id="alt_text_tokencount" title="Prompt's Text-Encoder token count / chunk-size">0/75</span><span id="alt_negtext_tokencount" style="display:none" title="Negative prompt's Text-Encoder token count / chunk-size">Neg: 0/75</span>
                         </span>
                     </span>
-                    <span class="alt-text-template-wrapper" style="margin-left: 10px; display: inline-block;">
-                        <select id="quick_templates_dropdown" class="form-select form-select-sm display-inline-block" style="width: auto;" onchange="applyQuickTemplate()"><option value="">-- Templates --</option></select>
-                        <button class="btn btn-sm btn-secondary" onclick="saveQuickTemplate()">Save Template</button>
-                    </span>
                     <div class="alt_prompt_textboxes">
                         <textarea id="alt_prompt_textbox" class="alt_prompt_textbox translate" rows="1" placeholder="Type your prompt here... (or, drag/paste an image in to use Image Prompting)" onpaste="imagePromptImagePaste(arguments[0])"></textarea>
                         <br>
                         <textarea id="alt_negativeprompt_textbox" class="alt_prompt_textbox translate" rows="1" placeholder="Optionally, type a negative prompt here..."></textarea>
                     </div>
                     <div class="alt-prompt-buttons-wrapper">
+                        <span class="alt-text-template-wrapper" style="margin-right: 10px; display: inline-block;">
+                            <select id="quick_templates_dropdown" class="form-select form-select-sm display-inline-block" style="width: auto;" onchange="applyQuickTemplate()"><option value="">-- Templates --</option></select>
+                            <button class="btn btn-sm btn-secondary" onclick="saveQuickTemplate()" title="Save current prompt as a template">Save</button>
+                        </span>
                         <button class="alt-prompt-buttons alt-prompt-generate-button basic-button translate" id="alt_generate_button" oncontextmenu="doPopover('generate'); return false;" onclick="mainGenHandler.doGenerateButton(event)">Generate</button>
                         <button class="alt-prompt-buttons alt-prompt-center-button basic-button" id="alt_center_button" oncontextmenu="doPopover('generate_center'); return false;" onclick="doPopover('generate_center')">&#x2B9F;</button>
                         <button class="alt-prompt-buttons interrupt-button interrupt-button-none alt-interrupt" id="alt_interrupt_button" oncontextmenu="doPopover('interrupt'); return false;" onclick="mainGenHandler.doInterrupt()">&times;</button>

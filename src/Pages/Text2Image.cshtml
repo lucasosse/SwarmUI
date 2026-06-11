@@ -71,6 +71,9 @@
     <li class="nav-item ms-auto" role="presentation">
         <a class="nav-link translate" style="opacity:0" data-bs-toggle="tab" aria-selected="false" tabindex="-1" role="tab" disabled>Quick Tools Space</a>
     </li>
+    <li class="nav-item" role="presentation" data-requiredpermission="shutdown">
+        <button class="nav-link translate" style="color:white;background-color:#d32f2f;border-radius:4px;margin-right:10px;font-weight:bold;" id="global_shutdown_button" tabindex="-1" title="Shutdown Server" onclick="triggerServerShutdown()">🔌 Shutdown</button>
+    </li>
 </ul>
 <div class="tab-content tab-hundred">
     <div class="tab-pane tab-pane-vw" id="Simple" role="tabpanel">
@@ -93,6 +96,17 @@
 
 @section Scripts {
     <script src="js/lib/exif-reader.min.js"></script>
+    <script>
+        function triggerServerShutdown() {
+            if (confirm("Are you sure you want to shutdown the server?")) {
+                genericRequest('ShutdownServer', {}, data => {
+                    alert("Server is shutting down!");
+                    document.getElementById('global_shutdown_button').disabled = true;
+                    document.getElementById('global_shutdown_button').innerText = "Shutting Down...";
+                });
+            }
+        }
+    </script>
     <script src="js/genpage/gentab/welcomemessages.js?vary=@Utilities.VaryID"></script>
     <script src="js/genpage/server/backends.js?vary=@Utilities.VaryID"></script>
     <script src="js/genpage/helpers/browsers.js?vary=@Utilities.VaryID"></script>

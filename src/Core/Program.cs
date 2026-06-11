@@ -623,46 +623,51 @@ public class Program
 
         void SearchAndMove(string path)
         {
-            foreach (string dir in Directory.GetDirectories(path))
+            try
             {
-                string dirName = Path.GetFileName(dir);
-                if (dateRegex.IsMatch(dirName))
+                foreach (string dir in Directory.GetDirectories(path))
                 {
-                    string targetDir = Path.Combine(destPath, dirName);
-                    Directory.CreateDirectory(targetDir);
-                    foreach (string file in Directory.GetFiles(dir, "*", SearchOption.AllDirectories))
+                    try
                     {
-                        string relPath = Path.GetRelativePath(dir, file);
-                        string targetFile = Path.Combine(targetDir, relPath);
-                        Directory.CreateDirectory(Path.GetDirectoryName(targetFile));
-                        if (File.Exists(targetFile))
+                        string dirName = Path.GetFileName(dir);
+                        if (dateRegex.IsMatch(dirName))
                         {
-                            string ext = Path.GetExtension(targetFile);
-                            string bare = targetFile[..^ext.Length];
-                            int i = 1;
-                            while (File.Exists($"{bare}_{i}{ext}")) i++;
-                            targetFile = $"{bare}_{i}{ext}";
+                            string targetDir = Path.Combine(destPath, dirName);
+                            Directory.CreateDirectory(targetDir);
+                            foreach (string file in Directory.GetFiles(dir, "*", SearchOption.AllDirectories))
+                            {
+                                try
+                                {
+                                    string relPath = Path.GetRelativePath(dir, file);
+                                    string targetFile = Path.Combine(targetDir, relPath);
+                                    Directory.CreateDirectory(Path.GetDirectoryName(targetFile));
+                                    if (File.Exists(targetFile))
+                                    {
+                                        string ext = Path.GetExtension(targetFile);
+                                        string bare = targetFile[..^ext.Length];
+                                        int i = 1;
+                                        while (File.Exists($"{bare}_{i}{ext}")) i++;
+                                        targetFile = $"{bare}_{i}{ext}";
+                                    }
+                                    File.Move(file, targetFile);
+                                }
+                                catch (Exception) { /* Ignore locked files */ }
+                            }
+                            try { Directory.Delete(dir, true); } catch { }
                         }
-                        File.Move(file, targetFile);
+                        else
+                        {
+                            SearchAndMove(dir);
+                        }
                     }
-                    try { Directory.Delete(dir, true); } catch { }
-                }
-                else
-                {
-                    SearchAndMove(dir);
+                    catch (Exception) { /* Ignore directory errors */ }
                 }
             }
+            catch (Exception) { /* Ignore errors listing directories */ }
         }
 
-        try
-        {
-            Logs.Info($"Auto-moving date folders from {outPath} to {destPath}...");
-            SearchAndMove(outPath);
-        }
-        catch (Exception ex)
-        {
-            Logs.Warning($"AutoMoveImages failed: {ex.ReadableString()}");
-        }
+        Logs.Info($"Auto-moving date folders from {outPath} to {destPath}...");
+        SearchAndMove(outPath);
     }
 
     #region settings
