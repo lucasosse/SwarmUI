@@ -13,7 +13,7 @@ public static class BooruAPI
 {
     public static void Register()
     {
-        API.RegisterAPICall(GetBooruTags, false);
+        API.RegisterAPICall(GetBooruTags, false, Permissions.FundamentalGenerateTabAccess);
     }
 
     private static HttpClient Client = new();
