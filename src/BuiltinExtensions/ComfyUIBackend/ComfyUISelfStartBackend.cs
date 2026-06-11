@@ -48,6 +48,13 @@ public class ComfyUISelfStartBackend : ComfyUIAPIAbstractBackend
         [ConfigComment("How many extra requests may queue up on this backend while one is processing.\n0 means one a single live gen, 1 means a live gen and an extra waiting.\n-1 means this is a UI-only instance that cannot do actual gens.")]
         public int OverQueue = 1;
 
+        [ConfigComment("How much VRAM ComfyUI should be allowed to use. 'Auto' will let ComfyUI decide. 'High', 'Normal', 'Low' map to standard ComfyUI arguments. 'CPU' forces CPU generation.")]
+        [ManualSettingsOptions(Impl = null, Vals = ["Auto", "High", "Normal", "Low", "No", "CPU"], ManualNames = ["Auto", "High VRAM", "Normal VRAM", "Low VRAM", "No VRAM", "CPU Only"])]
+        public string VRAMState = "Auto";
+
+        [ConfigComment("How much VRAM to specifically reserve for the OS/Background applications (in Gigabytes). Set to 0 to let ComfyUI use its default reservation.")]
+        public double ReserveVRAM = 0;
+
         [ConfigComment("If checked, if the backend crashes it will automatically restart.\nIf false, if the backend crashes it will sit in an errored state until manually restarted.")]
         public bool AutoRestart = true;
     }
@@ -378,6 +385,33 @@ public class ComfyUISelfStartBackend : ComfyUIAPIAbstractBackend
                 addedArgs += " --front-end-version Comfy-Org/ComfyUI_legacy_frontend@latest";
             }
             // None needs no arg
+
+            if (Settings.VRAMState == "High")
+            {
+                addedArgs += " --highvram";
+            }
+            else if (Settings.VRAMState == "Normal")
+            {
+                addedArgs += " --normalvram";
+            }
+            else if (Settings.VRAMState == "Low")
+            {
+                addedArgs += " --lowvram";
+            }
+            else if (Settings.VRAMState == "No")
+            {
+                addedArgs += " --novram";
+            }
+            else if (Settings.VRAMState == "CPU")
+            {
+                addedArgs += " --cpu";
+            }
+
+            if (Settings.ReserveVRAM > 0)
+            {
+                addedArgs += $" --reserve-vram {Settings.ReserveVRAM}";
+            }
+
             AddLoadStatus($"Will add args: {addedArgs}");
         }
         Settings.StartScript = Settings.StartScript.Trim(' ', '"', '\'', '\n', '\r', '\t');
