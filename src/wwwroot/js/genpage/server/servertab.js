@@ -547,7 +547,38 @@ let shutdownConfirmationText = translatable("Are you sure you want to shut Swarm
 function shutdown_server() {
     if (confirm(shutdownConfirmationText.get())) {
         genericRequest('ShutdownServer', {}, data => {
-            close();
+            // Attempt to force close the window (may be blocked by browser security)
+            window.open('', '_self').close();
+            window.close();
+            // If the browser refuses to close the window, at least show a clean message
+            setTimeout(() => {
+                document.body.innerHTML = '<div style="display:flex; justify-content:center; align-items:center; height:100vh; background-color:#111; color:white; font-family:sans-serif;"><h2>Server Shut Down Successfully.<br><br>You may safely close this window.</h2></div>';
+            }, 500);
+        });
+    }
+}
+
+function toggleVramMode() {
+    if (typeof backends_loaded === 'undefined' || Object.keys(backends_loaded).length === 0) {
+        alert("Backends not loaded yet or none exist.");
+        return;
+    }
+    let target = Object.values(backends_loaded).find(b => b.type === 'comfyui_selfstart');
+    if (!target) {
+        alert("No self-starting ComfyUI backend found.");
+        return;
+    }
+    let current = target.settings.VRAMState || "Normal";
+    let next = (current === "Low") ? "High" : "Low";
+    
+    if (confirm(`Current VRAM mode is ${current}. Switch to ${next} and restart backend? (If a generation is currently running, it will be placed back into the queue and restarted.)`)) {
+        target.settings.VRAMState = next;
+        genericRequest('EditBackend', { backend_id: target.id, title: target.title, settings: target.settings }, () => {
+            alert(`Backend is restarting in ${next} VRAM mode!`);
+            if (typeof loadBackendsList === 'function') {
+                clearBackendsList();
+                loadBackendsList();
+            }
         });
     }
 }

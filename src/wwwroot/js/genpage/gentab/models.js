@@ -284,6 +284,16 @@ function editModel(model, browser) {
     getRequiredElementById('edit_model_lora_default_weight_div').style.display = model.architecture && model.architecture.endsWith('/lora') ? 'block' : 'none';
     getRequiredElementById('edit_model_lora_default_confinement').value = model.lora_default_confinement || '';
     getRequiredElementById('edit_model_lora_default_confinement_div').style.display = model.architecture && model.architecture.endsWith('/lora') ? 'block' : 'none';
+    let isLora = model.architecture && model.architecture.endsWith('/lora');
+    getRequiredElementById('edit_model_lora_tags_div').style.display = isLora ? 'block' : 'none';
+    getRequiredElementById('edit_model_rename_div').style.display = isLora ? 'block' : 'none';
+    if (isLora) {
+        let desc = model.description || '';
+        let appMatch = desc.match(/\[APPEARANCE\]\s*(.*?)(?=\s*\[OUTFITS\]|$)/is);
+        let outMatch = desc.match(/\[OUTFITS\]\s*(.*?)(?=\s*\[APPEARANCE\]|$)/is);
+        getRequiredElementById('edit_model_appearance').value = appMatch ? appMatch[1].trim() : '';
+        getRequiredElementById('edit_model_outfits').value = outMatch ? outMatch[1].trim() : '';
+    }
     let run = () => {
 		modelPresetLinkManager.buildPresetLinkSelectorForModel(curModelMenuBrowser.subType, model.name, 'edit_model_preset_id');
         triggerChangeFor(modelsHelpers.enableImageElem);
@@ -398,16 +408,41 @@ function save_edit_model() {
         'preview_image': '',
         'preview_image_metadata': currentMetadataVal
     };
-    for (let val of ['author', 'type', 'description', 'usage_hint', 'date', 'license', 'trigger_phrase', 'tags', 'prediction_type']) {
+    
+    let isLora = (model.architecture || '').endsWith('/lora');
+    let finalDesc = getRequiredElementById('edit_model_description').value;
+    if (isLora) {
+        let appearance = getRequiredElementById('edit_model_appearance').value.trim();
+        let outfits = getRequiredElementById('edit_model_outfits').value.trim();
+        if (appearance || outfits) {
+            finalDesc = `[APPEARANCE] ${appearance}\n[OUTFITS] ${outfits}`.trim();
+        }
+    }
+    
+    for (let val of ['author', 'type', 'usage_hint', 'date', 'license', 'trigger_phrase', 'tags', 'prediction_type']) {
         data[val] = getRequiredElementById(`edit_model_${val}`).value;
     }
+    data['description'] = finalDesc;
     data['is_negative_embedding'] = (model.architecture || '').endsWith('/textual-inversion') ? getRequiredElementById('edit_model_is_negative').checked : false;
     data['lora_default_weight'] = (model.architecture || '').endsWith('/lora') ? getRequiredElementById('edit_model_lora_default_weight').value : '';
     data['lora_default_confinement'] = (model.architecture || '').endsWith('/lora') ? getRequiredElementById('edit_model_lora_default_confinement').value : '';
     data.subtype = curModelMenuBrowser.subType;
     function complete() {
-        genericRequest('EditModelMetadata', data, data => {
-            curModelMenuBrowser.browser.lightRefresh();
+        genericRequest('EditModelMetadata', data, () => {
+            let renameFileToMatchTitle = isLora ? getRequiredElementById('edit_model_rename_to_title').checked : false;
+            let newTitle = data['title'];
+            if (renameFileToMatchTitle && newTitle) {
+                let safeTitle = newTitle.replace(/[^a-zA-Z0-9_\-\. ]/g, '').replace(/ /g, '_');
+                if (safeTitle !== model.name && safeTitle !== "") {
+                    genericRequest('RenameModel', { 'oldName': model.name, 'newName': safeTitle, 'subtype': curModelMenuBrowser.subType }, () => {
+                        curModelMenuBrowser.browser.lightRefresh();
+                    });
+                } else {
+                    curModelMenuBrowser.browser.lightRefresh();
+                }
+            } else {
+                curModelMenuBrowser.browser.lightRefresh();
+            }
         });
         let presetSelect = document.getElementById('edit_model_preset_id');
         let presetTitle = presetSelect?.value || '';
@@ -430,6 +465,29 @@ function save_edit_model() {
         }
     }
     complete();
+}
+
+function autoTitleModel() {
+    let nameElem = getRequiredElementById('edit_model_name');
+    let name = nameElem.value || curModelMenuModel.name;
+    if (name.toLowerCase().endsWith('.safetensors')) {
+        name = name.substring(0, name.length - 12);
+    }
+    // Convert underscores and dashes to spaces
+    name = name.replace(/_/g, ' ').replace(/-/g, ' ');
+    // Remove common suffixes
+    name = name.replace(/\bv\d+(\.\d+)?\b/gi, '')
+               .replace(/\bfinal\b/gi, '')
+               .replace(/\blora\b/gi, '')
+               .replace(/\bmodel\b/gi, '')
+               .replace(/\bckpt\b/gi, '')
+               .replace(/\bepoch\d+\b/gi, '')
+               .replace(/\bstep\d+\b/gi, '')
+               .replace(/\b\d{4,}\b/g, '');
+    
+    // Title Case
+    name = name.replace(/\s+/g, ' ').trim().toLowerCase().replace(/(^|\s)\S/g, l => l.toUpperCase());
+    nameElem.value = name;
 }
 
 function isModelArchCorrect(model) {

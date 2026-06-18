@@ -99,10 +99,13 @@
                                     <button class="btn btn-sm btn-primary" onclick="loadExternalQueue()">Refresh Queue</button>
                                 </div>
                                 <textarea id="queue_append_prompt" class="form-control" rows="3" placeholder="Enter prompt to append..." style="margin-bottom: 5px;"></textarea>
-                                <div style="display: flex; gap: 5px; margin-bottom: 5px;">
+                                <div style="display: flex; gap: 5px; margin-bottom: 5px; align-items: center;">
                                     <button class="btn btn-sm btn-info" onclick="appendExternalQueue()">Append to Queue</button>
-                                    <button class="btn btn-sm btn-success" onclick="runExternalQueue()">Run Queue</button>
+                                    <button class="btn btn-sm btn-success" onclick="runExternalQueue(0)">Run All</button>
+                                    <input type="number" id="queue_run_limit" placeholder="Run #" min="1" class="form-control form-control-sm" style="width: 80px;" />
+                                    <button class="btn btn-sm btn-primary" onclick="runExternalQueue(parseInt(document.getElementById('queue_run_limit').value))">Run Partial</button>
                                     <button class="btn btn-sm btn-danger" onclick="clearExternalQueue()">Clear All</button>
+                                    <span id="queue_count_label" class="ms-auto fw-bold" style="margin-left: auto;">Total: 0</span>
                                 </div>
                             </div>
                             <div id="prompt_queue_list" style="overflow-y: auto; max-height: calc(100vh - 300px);"></div>
@@ -161,7 +164,7 @@
                 <div class="sui_popover_model_button translate" onclick="mainGenHandler.doInterrupt(true)">Interrupt All Sessions</div>
             </div>
         </div>
-        <div id="quicktools-button" class="model-block-menu-button t2i-area-quicktools translate" onclick="doPopover('quicktools')">Quick Tools &#x2B9F;</div>
+        <div id="quicktools-button" style="display:none;" class="model-block-menu-button t2i-area-quicktools translate" onclick="doPopover('quicktools')">Quick Tools &#x2B9F;</div>
         <div class="sui-popover sui_popover_model" id="popover_quicktools">
             <div class="sui_popover_model_button translate" onclick="genTabLayout.resetLayout()">Reset Page Layout</div>
             <div class="sui_popover_model_button translate" onclick="refreshParameterValues(true)">Reload Parameter Values</div>

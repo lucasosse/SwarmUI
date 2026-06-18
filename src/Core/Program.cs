@@ -382,6 +382,9 @@ public class Program
                         Logs.Init("Launch web browser to install page...");
                         Process.Start(new ProcessStartInfo(WebServer.PageURL + "/Install") { UseShellExecute = true });
                         break;
+                    case "desktop":
+                        // Handled on the main thread
+                        break;
                     case "electron":
                         Logs.Init("Electron launch not yet implemented.");
                         // TODO: Electron.NET seems not to function properly, need to get it working.
@@ -431,8 +434,41 @@ public class Program
                 Shutdown();
             });
         }
-        WebServer.WebApp.WaitForShutdown();
-        Shutdown();
+        if (LaunchMode.Trim().ToLowerFast() == "desktop")
+        {
+            Logs.Init("Launching native Desktop Window via Edge App Mode...");
+            string appUrl = WebServer.PageURL.Replace("localhost", "127.0.0.1");
+            
+            try
+            {
+                string edgeUserData = Utilities.CombinePathWithAbsolute(DataDir, "EdgeProfile");
+                var psi = new ProcessStartInfo("msedge")
+                {
+                    Arguments = $"--app=\"{appUrl}\" --window-size=1280,720 --user-data-dir=\"{edgeUserData}\"",
+                    UseShellExecute = true
+                };
+                System.Threading.Thread.Sleep(1000); // Give Kestrel a moment to bind
+                var p = Process.Start(psi);
+                if (p != null)
+                {
+                    p.WaitForExit();
+                    Logs.Init("Native window closed. Shutting down SwarmUI...");
+                    Task.Run(() => Shutdown());
+                    return;
+                }
+            }
+            catch (Exception ex)
+            {
+                Logs.Error($"Failed to launch Edge in App Mode: {ex.Message}");
+                // Fallback to normal web mode if Edge is missing
+                LaunchMode = "web";
+            }
+        }
+        else
+        {
+            WebServer.WebApp.WaitForShutdown();
+            Shutdown();
+        }
     }
 
     /// <summary>Build the main model list from settings. Called at init or on settings change.</summary>
